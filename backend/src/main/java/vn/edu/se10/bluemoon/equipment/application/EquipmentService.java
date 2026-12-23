@@ -107,7 +107,7 @@ public class EquipmentService {
         Instant slot = slot(slotNode.asString(), now);
 
         // Khóa hộ rồi mới khóa món; phép đọc thường đầu tiên (đếm trần) phải nằm sau hai khóa (REPEATABLE READ).
-        // ponytail: households (X) rồi users (S qua FK audit) ngược luồng Feedback; deadlock hiếm thì 500, rollback sạch.
+        // Thứ tự khóa chung với FeedbackService: households rồi users (S qua FK audit).
         if (!"ACTIVE".equals(store.lockHousehold(household))) throw new ConflictException("HOUSEHOLD_INACTIVE");
         if (store.lockEquipment(equipmentId).orElseThrow(() -> new NotFoundException("EQUIPMENT_NOT_FOUND"))) {
             throw new ConflictException("EQUIPMENT_STOPPED");

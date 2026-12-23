@@ -282,20 +282,17 @@ class FeedbackIT {
         int beforeImages=countImages();
         code(send(ra1,"new",file("images",image("png",4,4))),409,"HOUSEHOLD_INACTIVE"); status(getAs(ra1,"/api/v1/resident/feedback"),200); status(getAs(ra1,path(f,i)),200); assertEquals(1,count("feedback")); assertEquals(1,count("audit_log")); assertEquals(beforeImages,countImages());
     }
-    @Test void inactiveCommittedAfterSnapshotIsRejected() throws Exception {
+    @Test void inactiveCommittedAfterPrecheckIsRejected() throws Exception {
         var target=org.springframework.test.util.AopTestUtils.<vn.edu.se10.bluemoon.feedback.persistence.FeedbackStore>getUltimateTargetObject(feedbackStore);
-        var counted=new java.util.concurrent.CountDownLatch(1); var proceed=new java.util.concurrent.CountDownLatch(1);
+        var prechecked=new java.util.concurrent.CountDownLatch(1); var proceed=new java.util.concurrent.CountDownLatch(1);
         doAnswer(invocation->{
-            Object result=invocation.callRealMethod();
-            if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
-                counted.countDown(); if (!proceed.await(10,java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("count wait timed out");
-            }
-            return result;
-        }).when(target).countRecent(eq(a1),any());
+            prechecked.countDown(); if (!proceed.await(10,java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("precheck wait timed out");
+            return invocation.callRealMethod();
+        }).when(target).householdStatus(houseA,true);
         try (var pool=java.util.concurrent.Executors.newSingleThreadExecutor()) {
             var submission=pool.submit(()->send(ra1,"race"));
             try {
-                assertTrue(counted.await(10,java.util.concurrent.TimeUnit.SECONDS));
+                assertTrue(prechecked.await(10,java.util.concurrent.TimeUnit.SECONDS));
                 assertEquals(1,jdbc.update("UPDATE households SET status='INACTIVE' WHERE id=?",houseA));
             } finally { proceed.countDown(); }
             code(submission.get(15,java.util.concurrent.TimeUnit.SECONDS),409,"HOUSEHOLD_INACTIVE");

@@ -44,7 +44,7 @@ public class VisitorService {
         visit=visit.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         String plate=plateNode==null || plateNode.isNull()?null:VehiclePlate.normalize(plateNode.asString());
         // REPEATABLE READ: countDay phải là phép đọc nhất quán đầu tiên sau khóa hộ; SELECT thường trước khóa tạo snapshot cũ.
-        // ponytail: households (X) rồi users (S qua FK) ngược Feedback; deadlock có thể hủy một giao dịch (500, rollback sạch); thống nhất thứ tự khóa nếu xảy ra.
+        // Thứ tự khóa chung với FeedbackService: households rồi users (S qua FK).
         if (!"ACTIVE".equals(store.lockHousehold(household))) throw new ConflictException("HOUSEHOLD_INACTIVE");
         LocalDate day=visit.atZone(ZONE).toLocalDate();
         if (store.countDay(household,day.atStartOfDay(ZONE).toInstant(),day.plusDays(1).atStartOfDay(ZONE).toInstant())>=10) throw new ConflictException("VISITOR_LIMIT_EXCEEDED");

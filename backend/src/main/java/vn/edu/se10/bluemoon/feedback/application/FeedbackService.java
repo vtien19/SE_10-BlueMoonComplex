@@ -42,9 +42,10 @@ public class FeedbackService {
         limit(user.userId());
         var images=files.stream().map(sanitizer::sanitize).toList();
         return transaction.execute(status -> {
+            // Khóa households rồi mới users, cùng thứ tự với VisitorService và EquipmentService; khóa ngược lại sẽ deadlock.
+            active(household,true);
             store.lockUser(user.userId());
             limit(user.userId());
-            active(household,true);
             long id=store.insert(household,user.userId(),clean,clock.instant());
             store.insertImages(id,images);
             audit.record(user.userId(),"FEEDBACK_SUBMITTED","Feedback",Long.toString(id),Map.of("householdId",Long.toString(household),"imageCount",Integer.toString(images.size())));
