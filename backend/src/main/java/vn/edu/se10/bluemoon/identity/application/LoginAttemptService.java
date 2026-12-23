@@ -62,6 +62,8 @@ public class LoginAttemptService {
 
         Instant now = clock.instant();
         if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
+            // So với hash giả để tài khoản đang khóa trả lời lâu như các nhánh khác, không lộ tên đăng nhập có tồn tại (NFR-SEC-05).
+            passwordEncoder.matches(password, DUMMY_PASSWORD_HASH);
             return new Result(null, false);
         }
         if (!"ACTIVE".equals(user.getStatus()) || ("RESIDENT".equals(user.getRole().getCode()) && user.getHouseholdId() == null)) {
